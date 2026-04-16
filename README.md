@@ -1,9 +1,16 @@
-# Pokemon Terminal Game
+# Pokemon Game
 
-A text-based Pokemon game you can play in your terminal.
+A Pokemon game you can play in the browser or terminal.
 
 ## How to Play
 
+### Web version (browser)
+```bash
+node server.mjs
+```
+Then open http://localhost:5000 in your browser.
+
+### Terminal version
 ```bash
 node pokemon.mjs
 ```

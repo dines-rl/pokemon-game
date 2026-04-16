@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokemon Game</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  #game-container {
+    width: 800px;
+    max-width: 95vw;
+    background: #16213e;
+    border: 2px solid #0f3460;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(15, 52, 96, 0.5);
+  }
+  #header {
+    background: #0f3460;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  #header .title { font-weight: bold; font-size: 18px; color: #ffcc00; }
+  #header .stats { color: #a0c4ff; }
+  #battle-area {
+    display: none;
+    padding: 15px 20px;
+    background: linear-gradient(180deg, #1a3a5c 0%, #16213e 100%);
+    border-bottom: 1px solid #0f3460;
+  }
+  .pokemon-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .pokemon-info { flex: 1; }
+  .pokemon-info .name { font-weight: bold; font-size: 16px; }
+  .pokemon-info .type-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    margin-left: 6px;
+  }
+  .hp-bar-container {
+    width: 100%;
+    max-width: 300px;
+    height: 14px;
+    background: #333;
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.4s ease;
+  }
+  .hp-text { font-size: 12px; color: #aaa; margin-top: 2px; }
+  .enemy-side { text-align: right; }
+  .enemy-side .hp-bar-container { margin-left: auto; }
+  #log {
+    height: 200px;
+    overflow-y: auto;
+    padding: 12px 20px;
+    border-bottom: 1px solid #0f3460;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #111a2e;
+  }
+  #log .msg { animation: fadeIn 0.2s ease; }
+  #log .msg.highlight { color: #ffcc00; }
+  #log .msg.effective { color: #ff6b6b; }
+  #log .msg.not-effective { color: #6bafff; }
+  #log .msg.evolve { color: #ff79c6; font-weight: bold; }
+  #log .msg.badge { color: #50fa7b; font-weight: bold; }
+  #log .msg.faint { color: #ff5555; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  #choices {
+    padding: 15px 20px;
+    min-height: 80px;
+  }
+  #choices .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+  }
+  #choices button {
+    background: #0f3460;
+    color: #e0e0e0;
+    border: 1px solid #1a5276;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+  #choices button:hover {
+    background: #1a5276;
+    border-color: #ffcc00;
+    color: #fff;
+  }
+  #choices button.move-btn { font-size: 12px; }
+  #choices button .move-detail { color: #888; font-size: 11px; display: block; margin-top: 2px; }
+  #name-input {
+    display: none;
+    padding: 15px 20px;
+    text-align: center;
+  }
+  #name-input input {
+    background: #111a2e;
+    border: 1px solid #1a5276;
+    color: #e0e0e0;
+    font-family: inherit;
+    font-size: 16px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    width: 250px;
+    text-align: center;
+  }
+  #name-input input:focus { outline: none; border-color: #ffcc00; }
+  #name-input button {
+    background: #ffcc00;
+    color: #1a1a2e;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 24px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  /* type colors */
+  .type-Fire { background: #f08030; color: #fff; }
+  .type-Water { background: #6890f0; color: #fff; }
+  .type-Grass { background: #78c850; color: #fff; }
+  .type-Electric { background: #f8d030; color: #333; }
+  .type-Rock { background: #b8a038; color: #fff; }
+  .type-Ice { background: #98d8d8; color: #333; }
+  .type-Normal { background: #a8a878; color: #fff; }
+  .hp-green { background: #50fa7b; }
+  .hp-yellow { background: #f1fa8c; }
+  .hp-red { background: #ff5555; }
+  #team-panel, #pokedex-panel {
+    display: none;
+    padding: 15px 20px;
+    border-bottom: 1px solid #0f3460;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .team-card {
+    background: #111a2e;
+    border: 1px solid #0f3460;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+  }
+  .team-card .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .team-card .stats-row { font-size: 12px; color: #888; margin-top: 4px; }
+  .team-card .moves-row { font-size: 11px; color: #666; margin-top: 2px; }
+  .pokedex-entry { display: inline-block; margin: 3px 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="header">
+    <span class="title">Pokemon</span>
+    <span class="stats" id="header-stats"></span>
+  </div>
+  <div id="battle-area">
+    <div class="pokemon-display enemy-side" id="enemy-display"></div>
+    <div class="pokemon-display" id="player-display"></div>
+  </div>
+  <div id="team-panel"></div>
+  <div id="pokedex-panel"></div>
+  <div id="log"></div>
+  <div id="name-input">
+    <input id="player-name" placeholder="Enter your name" maxlength="20" autofocus>
+    <button onclick="submitName()">Go!</button>
+  </div>
+  <div id="choices"></div>
+</div>
+
+<script>
+// === DATA ===
+const TYPES={Fire:{strong:["Grass","Ice"],weak:["Water","Rock"]},Water:{strong:["Fire","Rock"],weak:["Grass","Electric"]},Grass:{strong:["Water","Rock"],weak:["Fire","Ice"]},Electric:{strong:["Water"],weak:["Rock"]},Rock:{strong:["Fire","Ice"],weak:["Water","Grass"]},Ice:{strong:["Grass"],weak:["Fire","Rock"]},Normal:{strong:[],weak:["Rock"]}};
+
+const MOVES_DB={Tackle:{type:"Normal",power:40,acc:100},Scratch:{type:"Normal",power:40,acc:100},Ember:{type:"Fire",power:40,acc:100},Flamethrower:{type:"Fire",power:90,acc:100},"Fire Blast":{type:"Fire",power:110,acc:85},"Water Gun":{type:"Water",power:40,acc:100},Surf:{type:"Water",power:90,acc:100},"Hydro Pump":{type:"Water",power:110,acc:80},"Vine Whip":{type:"Grass",power:45,acc:100},"Razor Leaf":{type:"Grass",power:55,acc:95},"Solar Beam":{type:"Grass",power:120,acc:100},Thundershock:{type:"Electric",power:40,acc:100},Thunderbolt:{type:"Electric",power:90,acc:100},Thunder:{type:"Electric",power:110,acc:70},"Rock Throw":{type:"Rock",power:50,acc:90},"Rock Slide":{type:"Rock",power:75,acc:90},"Ice Beam":{type:"Ice",power:90,acc:100},Blizzard:{type:"Ice",power:110,acc:70},Bite:{type:"Normal",power:60,acc:100},Slash:{type:"Normal",power:70,acc:100},"Body Slam":{type:"Normal",power:85,acc:100},"Quick Attack":{type:"Normal",power:40,acc:100}};
+
+const POKEMON_DB={
+  Charmander:{type:"Fire",hp:39,atk:52,def:43,spd:65,moves:["Scratch","Ember","Flamethrower","Slash"],evolvesTo:"Charmeleon",evolveLevel:16},
+  Charmeleon:{type:"Fire",hp:58,atk:64,def:58,spd:80,moves:["Scratch","Ember","Flamethrower","Fire Blast"],evolvesTo:"Charizard",evolveLevel:36},
+  Charizard:{type:"Fire",hp:78,atk:84,def:78,spd:100,moves:["Flamethrower","Fire Blast","Slash","Body Slam"],evolvesTo:null,evolveLevel:null},
+  Squirtle:{type:"Water",hp:44,atk:48,def:65,spd:43,moves:["Tackle","Water Gun","Surf","Bite"],evolvesTo:"Wartortle",evolveLevel:16},
+  Wartortle:{type:"Water",hp:59,atk:63,def:80,spd:58,moves:["Water Gun","Surf","Hydro Pump","Bite"],evolvesTo:"Blastoise",evolveLevel:36},
+  Blastoise:{type:"Water",hp:79,atk:83,def:100,spd:78,moves:["Surf","Hydro Pump","Body Slam","Ice Beam"],evolvesTo:null,evolveLevel:null},
+  Bulbasaur:{type:"Grass",hp:45,atk:49,def:49,spd:45,moves:["Tackle","Vine Whip","Razor Leaf","Body Slam"],evolvesTo:"Ivysaur",evolveLevel:16},
+  Ivysaur:{type:"Grass",hp:60,atk:62,def:63,spd:60,moves:["Vine Whip","Razor Leaf","Solar Beam","Body Slam"],evolvesTo:"Venusaur",evolveLevel:32},
+  Venusaur:{type:"Grass",hp:80,atk:82,def:83,spd:80,moves:["Razor Leaf","Solar Beam","Body Slam","Slash"],evolvesTo:null,evolveLevel:null},
+  Pikachu:{type:"Electric",hp:35,atk:55,def:40,spd:90,moves:["Quick Attack","Thundershock","Thunderbolt","Slash"],evolvesTo:"Raichu",evolveLevel:25},
+  Raichu:{type:"Electric",hp:60,atk:90,def:55,spd:110,moves:["Quick Attack","Thunderbolt","Thunder","Body Slam"],evolvesTo:null,evolveLevel:null},
+  Geodude:{type:"Rock",hp:40,atk:80,def:100,spd:20,moves:["Tackle","Rock Throw","Rock Slide","Body Slam"],evolvesTo:"Graveler",evolveLevel:25},
+  Graveler:{type:"Rock",hp:55,atk:95,def:115,spd:35,moves:["Rock Throw","Rock Slide","Body Slam","Slash"],evolvesTo:"Golem",evolveLevel:36},
+  Golem:{type:"Rock",hp:80,atk:120,def:130,spd:45,moves:["Rock Slide","Body Slam","Slash","Fire Blast"],evolvesTo:null,evolveLevel:null},
+  Vulpix:{type:"Fire",hp:38,atk:41,def:40,spd:65,moves:["Tackle","Ember","Flamethrower","Quick Attack"],evolvesTo:"Ninetales",evolveLevel:30},
+  Ninetales:{type:"Fire",hp:73,atk:76,def:75,spd:100,moves:["Flamethrower","Fire Blast","Quick Attack","Body Slam"],evolvesTo:null,evolveLevel:null},
+  Psyduck:{type:"Water",hp:50,atk:52,def:48,spd:55,moves:["Scratch","Water Gun","Surf","Body Slam"],evolvesTo:"Golduck",evolveLevel:33},
+  Golduck:{type:"Water",hp:80,atk:82,def:78,spd:85,moves:["Surf","Hydro Pump","Ice Beam","Body Slam"],evolvesTo:null,evolveLevel:null},
+  Oddish:{type:"Grass",hp:45,atk:50,def:55,spd:30,moves:["Tackle","Vine Whip","Razor Leaf","Solar Beam"],evolvesTo:"Gloom",evolveLevel:21},
+  Gloom:{type:"Grass",hp:60,atk:65,def:70,spd:40,moves:["Razor Leaf","Solar Beam","Body Slam","Slash"],evolvesTo:"Vileplume",evolveLevel:35},
+  Vileplume:{type:"Grass",hp:75,atk:80,def:85,spd:50,moves:["Razor Leaf","Solar Beam","Body Slam","Slash"],evolvesTo:null,evolveLevel:null},
+  Seel:{type:"Ice",hp:65,atk:45,def:55,spd:45,moves:["Tackle","Ice Beam","Surf","Body Slam"],evolvesTo:"Dewgong",evolveLevel:34},
+  Dewgong:{type:"Ice",hp:90,atk:70,def:80,spd:70,moves:["Ice Beam","Blizzard","Surf","Body Slam"],evolvesTo:null,evolveLevel:null},
+  Eevee:{type:"Normal",hp:55,atk:55,def:50,spd:55,moves:["Tackle","Quick Attack","Bite","Body Slam"],evolvesTo:null,evolveLevel:null},
+  Rattata:{type:"Normal",hp:30,atk:56,def:35,spd:72,moves:["Tackle","Quick Attack","Bite","Body Slam"],evolvesTo:"Raticate",evolveLevel:20},
+  Raticate:{type:"Normal",hp:55,atk:81,def:60,spd:97,moves:["Quick Attack","Bite","Body Slam","Slash"],evolvesTo:null,evolveLevel:null},
+  Pidgey:{type:"Normal",hp:40,atk:45,def:40,spd:56,moves:["Tackle","Quick Attack","Slash","Body Slam"],evolvesTo:"Pidgeotto",evolveLevel:18},
+  Pidgeotto:{type:"Normal",hp:63,atk:60,def:55,spd:71,moves:["Quick Attack","Slash","Body Slam","Bite"],evolvesTo:"Pidgeot",evolveLevel:36},
+  Pidgeot:{type:"Normal",hp:83,atk:80,def:75,spd:101,moves:["Quick Attack","Slash","Body Slam","Bite"],evolvesTo:null,evolveLevel:null},
+};
+
+const ROUTES={
+  "Pallet Town":{description:"A quiet town where your adventure begins.",wild:[],wildLevels:[0,0],connections:["Route 1"],hasPokecenter:true,hasShop:true,trainers:[]},
+  "Route 1":{description:"A grassy path connecting Pallet Town and Viridian City.",wild:["Rattata","Pidgey","Eevee"],wildLevels:[3,6],connections:["Pallet Town","Viridian City"],hasPokecenter:false,hasShop:false,trainers:[{name:"Youngster Joey",pokemon:[["Rattata",5]],defeated:false}]},
+  "Viridian City":{description:"A city surrounded by greenery.",wild:[],wildLevels:[0,0],connections:["Route 1","Route 2"],hasPokecenter:true,hasShop:true,trainers:[]},
+  "Route 2":{description:"A forested route with stronger wild Pokemon.",wild:["Oddish","Geodude","Pikachu","Vulpix"],wildLevels:[6,10],connections:["Viridian City","Pewter City"],hasPokecenter:false,hasShop:false,trainers:[{name:"Bug Catcher Rick",pokemon:[["Oddish",8]],defeated:false},{name:"Hiker Dan",pokemon:[["Geodude",9],["Geodude",7]],defeated:false}]},
+  "Pewter City":{description:"A rocky city home to the first Gym Leader.",wild:[],wildLevels:[0,0],connections:["Route 2","Route 3"],hasPokecenter:true,hasShop:true,trainers:[{name:"Gym Leader Brock",pokemon:[["Geodude",12],["Graveler",14]],defeated:false}]},
+  "Route 3":{description:"A winding mountain path with diverse Pokemon.",wild:["Vulpix","Psyduck","Seel","Pikachu","Geodude"],wildLevels:[10,15],connections:["Pewter City","Cerulean City"],hasPokecenter:false,hasShop:false,trainers:[{name:"Lass Haley",pokemon:[["Vulpix",12],["Oddish",11]],defeated:false},{name:"Youngster Ben",pokemon:[["Squirtle",13]],defeated:false}]},
+  "Cerulean City":{description:"A beautiful city by the sea. Home of the second Gym Leader.",wild:[],wildLevels:[0,0],connections:["Route 3","Route 4"],hasPokecenter:true,hasShop:true,trainers:[{name:"Gym Leader Misty",pokemon:[["Psyduck",18],["Golduck",21]],defeated:false}]},
+  "Route 4":{description:"The final route, with powerful wild Pokemon.",wild:["Charmeleon","Wartortle","Ivysaur","Raichu","Graveler"],wildLevels:[18,25],connections:["Cerulean City","Vermilion City"],hasPokecenter:false,hasShop:false,trainers:[{name:"Ace Trainer Chloe",pokemon:[["Ninetales",24],["Raichu",25]],defeated:false},{name:"Ace Trainer Kyle",pokemon:[["Blastoise",26]],defeated:false}]},
+  "Vermilion City":{description:"A bustling port city. Home of the third Gym Leader!",wild:[],wildLevels:[0,0],connections:["Route 4"],hasPokecenter:true,hasShop:true,trainers:[{name:"Gym Leader Lt. Surge",pokemon:[["Raichu",28],["Pikachu",25],["Raichu",30]],defeated:false}]},
+};
+
+// === HELPERS ===
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function randFloat(a,b){return Math.random()*(b-a)+a;}
+function getEff(at,dt){const i=TYPES[at];if(!i)return 1;if(i.strong.includes(dt))return 2;if(i.weak.includes(dt))return 0.5;return 1;}
+
+// === POKEMON ===
+class Pokemon{
+  constructor(name,level){
+    const d=POKEMON_DB[name];
+    this.name=name;this.type=d.type;this.level=level;
+    this.baseHp=d.hp;this.baseAtk=d.atk;this.baseDef=d.def;this.baseSpd=d.spd;
+    this.moves=[...d.moves];this.evolvesTo=d.evolvesTo;this.evolveLevel=d.evolveLevel;
+    this.xp=0;this.xpToNext=level*25;this._calc();this.currentHp=this.maxHp;
+  }
+  _calc(){
+    this.maxHp=Math.floor((this.baseHp*2*this.level)/100)+this.level+10;
+    this.atk=Math.floor((this.baseAtk*2*this.level)/100)+5;
+    this.defense=Math.floor((this.baseDef*2*this.level)/100)+5;
+    this.speed=Math.floor((this.baseSpd*2*this.level)/100)+5;
+  }
+  isFainted(){return this.currentHp<=0;}
+  heal(){this.currentHp=this.maxHp;}
+  gainXp(amount){
+    const events=[];this.xp+=amount;events.push({text:`${this.name} gained ${amount} XP!`});
+    while(this.xp>=this.xpToNext){
+      this.xp-=this.xpToNext;this.level++;
+      const oh=this.maxHp;this._calc();this.currentHp+=this.maxHp-oh;this.xpToNext=this.level*25;
+      events.push({text:`${this.name} grew to level ${this.level}!`,cls:"highlight"});
+      if(this.evolvesTo&&this.level>=this.evolveLevel){
+        events.push({text:`What? ${this.name} is evolving!`,cls:"evolve"});
+        const old=this.name;this.name=this.evolvesTo;const nd=POKEMON_DB[this.name];
+        this.type=nd.type;this.baseHp=nd.hp;this.baseAtk=nd.atk;this.baseDef=nd.def;this.baseSpd=nd.spd;
+        this.moves=[...nd.moves];this.evolvesTo=nd.evolvesTo;this.evolveLevel=nd.evolveLevel;
+        const om=this.maxHp;this._calc();this.currentHp+=this.maxHp-om;
+        events.push({text:`${old} evolved into ${this.name}!`,cls:"evolve"});
+      }
+    }
+    return events;
+  }
+}
+
+// === UI ===
+const $log=document.getElementById('log');
+const $choices=document.getElementById('choices');
+const $battle=document.getElementById('battle-area');
+const $enemy=document.getElementById('enemy-display');
+const $player=document.getElementById('player-display');
+const $headerStats=document.getElementById('header-stats');
+const $nameInput=document.getElementById('name-input');
+const $teamPanel=document.getElementById('team-panel');
+const $pokedexPanel=document.getElementById('pokedex-panel');
+
+function log(text,cls=''){
+  const div=document.createElement('div');div.className='msg'+(cls?' '+cls:'');div.textContent=text;
+  $log.appendChild(div);$log.scrollTop=$log.scrollHeight;
+}
+
+function clearChoices(){$choices.innerHTML='';}
+
+function showChoices(options,callback){
+  clearChoices();
+  const grid=document.createElement('div');grid.className='choice-grid';
+  options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    if(typeof opt==='object'){
+      btn.innerHTML=opt.label;
+      if(opt.cls)btn.className=opt.cls;
+    }else{btn.textContent=opt;}
+    btn.onclick=()=>callback(i);
+    grid.appendChild(btn);
+  });
+  $choices.appendChild(grid);
+}
+
+function hpColor(ratio){return ratio>0.5?'hp-green':ratio>0.2?'hp-yellow':'hp-red';}
+
+function renderPokemonDisplay(el,poke,label){
+  const ratio=Math.max(0,poke.currentHp/poke.maxHp);
+  el.innerHTML=`
+    <div class="pokemon-info">
+      <span style="color:#888;font-size:12px">${label}</span><br>
+      <span class="name">${poke.name}</span>
+      <span class="type-badge type-${poke.type}">${poke.type}</span>
+      <span style="color:#aaa;font-size:13px;margin-left:8px">Lv.${poke.level}</span>
+      <div class="hp-bar-container"><div class="hp-bar-fill ${hpColor(ratio)}" style="width:${ratio*100}%"></div></div>
+      <div class="hp-text">HP: ${poke.currentHp}/${poke.maxHp}</div>
+    </div>`;
+}
+
+function showBattle(playerPoke,enemyPoke){
+  $battle.style.display='block';
+  renderPokemonDisplay($player,playerPoke,'Your Pokemon');
+  renderPokemonDisplay($enemy,enemyPoke,'Enemy');
+}
+function hideBattle(){$battle.style.display='none';}
+function updateHeader(){
+  $headerStats.textContent=`${game.playerName} | Badges: ${game.badges.length} | Team: ${game.team.length} | $${game.money} | Balls: ${game.pokeballs} | Potions: ${game.potions}`;
+}
+
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+function waitChoice(options){
+  return new Promise(r=>showChoices(options,i=>{clearChoices();r(i);}));
+}
+
+// === BATTLE LOGIC ===
+function calcDamage(atk,def,moveName){
+  const m=MOVES_DB[moveName]||MOVES_DB.Tackle;
+  if(randInt(1,100)>m.acc)return{damage:0,missed:true,eff:1,crit:false};
+  const eff=getEff(m.type,def.type);
+  const crit=Math.random()<0.0625?1.5:1;
+  let dmg=Math.floor(((2*atk.level/5+2)*m.power*atk.atk/def.defense/50+2)*eff*crit*randFloat(0.85,1));
+  dmg=Math.max(1,dmg);
+  return{damage:dmg,missed:false,eff,crit:crit>1};
+}
+
+async function doAttack(atk,def,moveName,playerPoke,enemyPoke){
+  log(`${atk.name} used ${moveName}!`);
+  await delay(300);
+  const r=calcDamage(atk,def,moveName);
+  if(r.missed){log("It missed!");await delay(200);return;}
+  if(r.eff>1)log("It's super effective!","effective");
+  else if(r.eff<1)log("It's not very effective...","not-effective");
+  if(r.crit)log("A critical hit!","highlight");
+  def.currentHp=Math.max(0,def.currentHp-r.damage);
+  log(`${def.name} took ${r.damage} damage!`);
+  showBattle(playerPoke,enemyPoke);
+  await delay(300);
+}
+
+function aiMove(poke,target){
+  let best=poke.moves[0],bs=-1;
+  for(const mv of poke.moves){const m=MOVES_DB[mv];if(!m)continue;const s=m.power*getEff(m.type,target.type)*(m.acc/100);if(s>bs){bs=s;best=mv;}}
+  return best;
+}
+
+// === GAME ===
+const game={
+  playerName:'',team:[],pokedex:new Set(),pokeballs:10,potions:5,money:1000,
+  currentLocation:'Pallet Town',badges:[],gymLeaders:{Brock:false,Misty:false,"Lt. Surge":false},
+  hasAlive(){return this.team.some(p=>!p.isFainted());},
+  healAll(){this.team.forEach(p=>p.heal());}
+};
+
+// --- INTRO ---
+async function startGame(){
+  log("Welcome to the world of Pokemon!","highlight");
+  log("I'm Professor Oak. What's your name?");
+  $nameInput.style.display='block';
+}
+
+window.submitName=function(){
+  const name=document.getElementById('player-name').value.trim()||'Ash';
+  game.playerName=name;
+  $nameInput.style.display='none';
+  log(`Welcome, ${name}!`,"highlight");
+  chooseStarter();
+};
+document.getElementById('player-name').addEventListener('keydown',e=>{if(e.key==='Enter')submitName();});
+
+async function chooseStarter(){
+  log("It's time to choose your first Pokemon!");
+  const idx=await waitChoice([
+    {label:'Charmander<span class="move-detail">Fire - A feisty fire lizard</span>',cls:'move-btn'},
+    {label:'Squirtle<span class="move-detail">Water - A cool water turtle</span>',cls:'move-btn'},
+    {label:'Bulbasaur<span class="move-detail">Grass - A sturdy grass dinosaur</span>',cls:'move-btn'},
+  ]);
+  const names=["Charmander","Squirtle","Bulbasaur"];
+  const starter=new Pokemon(names[idx],5);
+  game.team.push(starter);game.pokedex.add(starter.name);
+  log(`You chose ${starter.name}! Take good care of it!`,"highlight");
+  updateHeader();
+  await delay(500);
+  mainMenu();
+}
+
+// --- MAIN MENU ---
+async function mainMenu(){
+  $teamPanel.style.display='none';$pokedexPanel.style.display='none';hideBattle();
+  updateHeader();
+  const loc=ROUTES[game.currentLocation];
+  log(`\n--- ${game.currentLocation} ---`,"highlight");
+  log(loc.description);
+
+  const opts=["Explore"];
+  if(loc.wild.length>0)opts.push("Wild Pokemon");
+  const undef=loc.trainers.filter(t=>!t.defeated);
+  if(undef.length>0)opts.push("Battle Trainers");
+  if(loc.hasPokecenter)opts.push("Pokemon Center");
+  if(loc.hasShop)opts.push("Poke Mart");
+  opts.push("Travel","View Team","View Pokedex");
+
+  const c=await waitChoice(opts);
+  const a=opts[c];
+  if(a==="Explore")await doExplore();
+  else if(a==="Wild Pokemon")await doWild();
+  else if(a==="Battle Trainers")await doTrainer();
+  else if(a==="Pokemon Center")await doPokecenter();
+  else if(a==="Poke Mart")await doPokemart();
+  else if(a==="Travel")await doTravel();
+  else if(a==="View Team"){showTeamPanel();mainMenu();}
+  else if(a==="View Pokedex"){showPokedexPanel();mainMenu();}
+}
+
+// --- EXPLORE ---
+async function doExplore(){
+  const loc=ROUTES[game.currentLocation];
+  log(`You look around ${game.currentLocation}...`);
+  if(loc.wild.length>0)log(`Wild Pokemon: ${loc.wild.join(", ")}`);
+  const u=loc.trainers.filter(t=>!t.defeated),d=loc.trainers.filter(t=>t.defeated);
+  if(u.length)log(`Trainers ready: ${u.map(t=>t.name).join(", ")}`);
+  if(d.length)log(`Defeated: ${d.map(t=>t.name).join(", ")}`);
+  if(loc.hasPokecenter)log("There's a Pokemon Center here.");
+  if(loc.hasShop)log("There's a Poke Mart here.");
+  log(`Travel to: ${loc.connections.join(", ")}`);
+  mainMenu();
+}
+
+// --- WILD BATTLE ---
+async function doWild(){
+  if(!game.hasAlive()){log("All your Pokemon have fainted! Heal first.","faint");return mainMenu();}
+  const loc=ROUTES[game.currentLocation];
+  const wn=loc.wild[randInt(0,loc.wild.length-1)];
+  if(!POKEMON_DB[wn]){log("Nothing appeared...");return mainMenu();}
+  const lv=randInt(loc.wildLevels[0],loc.wildLevels[1]);
+  const wild=new Pokemon(wn,lv);game.pokedex.add(wn);
+  log(`A wild ${wild.name} (Lv.${wild.level}) appeared!`,"highlight");
+  let pp=game.team.find(p=>!p.isFainted());
+  log(`Go, ${pp.name}!`);showBattle(pp,wild);await delay(400);
+
+  async function wildTurn(){
+    if(pp.isFainted()){
+      pp=game.team.find(p=>!p.isFainted());
+      if(!pp){log("All your Pokemon have fainted!","faint");game.healAll();hideBattle();updateHeader();return mainMenu();}
+      log(`Go, ${pp.name}!`);showBattle(pp,wild);
+    }
+    if(wild.isFainted()){
+      log(`Wild ${wild.name} fainted!`,"highlight");
+      const evts=pp.gainXp(wild.level*8);for(const e of evts){log(e.text,e.cls||'');await delay(300);}
+      hideBattle();updateHeader();return mainMenu();
+    }
+    showBattle(pp,wild);
+    const c=await waitChoice(["Fight","Catch","Pokemon","Run"]);
+    if(c===0){
+      // Fight
+      const moveOpts=pp.moves.map(m=>{const d=MOVES_DB[m];return{label:`${m}<span class="move-detail">${d.type} Pow:${d.power} Acc:${d.acc}</span>`,cls:'move-btn'};});
+      moveOpts.push("Back");
+      const mc=await waitChoice(moveOpts);
+      if(mc===pp.moves.length)return wildTurn();
+      const mv=pp.moves[mc];
+      if(pp.speed>=wild.speed){
+        await doAttack(pp,wild,mv,pp,wild);
+        if(wild.isFainted())return wildTurn();
+        await doAttack(wild,pp,aiMove(wild,pp),pp,wild);
+      }else{
+        await doAttack(wild,pp,aiMove(wild,pp),pp,wild);
+        if(pp.isFainted()){log(`${pp.name} fainted!`,"faint");return wildTurn();}
+        await doAttack(pp,wild,mv,pp,wild);
+      }
+      if(pp.isFainted())log(`${pp.name} fainted!`,"faint");
+      return wildTurn();
+    }else if(c===1){
+      // Catch
+      if(game.pokeballs<=0){log("No Poke Balls!");return wildTurn();}
+      game.pokeballs--;updateHeader();
+      log(`You threw a Poke Ball! (${game.pokeballs} left)`);
+      await delay(600);log("...");await delay(600);
+      const hr=wild.currentHp/wild.maxHp;
+      const cr=Math.max(0.1,1-hr*0.7)*(wild.level>20?0.8:1);
+      if(Math.random()<cr){
+        log(`Gotcha! ${wild.name} was caught!`,"highlight");game.pokedex.add(wild.name);
+        if(game.team.length<6){game.team.push(wild);log(`${wild.name} joined your team!`,"highlight");}
+        else log(`Team full! ${wild.name} was released.`);
+        hideBattle();updateHeader();return mainMenu();
+      }else{
+        log("Oh no! It broke free!");
+        await doAttack(wild,pp,aiMove(wild,pp),pp,wild);
+        if(pp.isFainted())log(`${pp.name} fainted!`,"faint");
+        return wildTurn();
+      }
+    }else if(c===2){
+      // Switch
+      const alive=game.team.map((p,i)=>[i,p]).filter(([,p])=>!p.isFainted()&&p!==pp);
+      if(!alive.length){log("No other Pokemon!");return wildTurn();}
+      const opts=alive.map(([,p])=>`${p.name} Lv.${p.level} (${p.currentHp}/${p.maxHp})`);
+      opts.push("Back");
+      const sc=await waitChoice(opts);
+      if(sc===alive.length)return wildTurn();
+      log(`Come back, ${pp.name}!`);pp=alive[sc][1];log(`Go, ${pp.name}!`);
+      showBattle(pp,wild);
+      await doAttack(wild,pp,aiMove(wild,pp),pp,wild);
+      if(pp.isFainted())log(`${pp.name} fainted!`,"faint");
+      return wildTurn();
+    }else{
+      // Run
+      if(Math.random()<0.7){log("Got away safely!");hideBattle();return mainMenu();}
+      log("Can't escape!");
+      await doAttack(wild,pp,aiMove(wild,pp),pp,wild);
+      if(pp.isFainted())log(`${pp.name} fainted!`,"faint");
+      return wildTurn();
+    }
+  }
+  wildTurn();
+}
+
+// --- TRAINER BATTLE ---
+async function doTrainer(){
+  if(!game.hasAlive()){log("All your Pokemon have fainted! Heal first.","faint");return mainMenu();}
+  const loc=ROUTES[game.currentLocation];
+  const undef=loc.trainers.filter(t=>!t.defeated);
+  if(!undef.length){log("No trainers to battle.");return mainMenu();}
+  const opts=undef.map(t=>t.name);opts.push("Back");
+  const c=await waitChoice(opts);
+  if(c===undef.length)return mainMenu();
+  const trainer=undef[c];
+  const eTeam=trainer.pokemon.map(([n,l])=>new Pokemon(n,l));
+  let ei=0,ep=eTeam[0];
+  let pp=game.team.find(p=>!p.isFainted());
+  log(`${trainer.name} wants to battle!`,"highlight");
+  log(`${trainer.name} sent out ${ep.name} (Lv.${ep.level})!`);
+  log(`Go, ${pp.name}!`);
+  showBattle(pp,ep);await delay(400);
+
+  async function trainerTurn(){
+    if(pp.isFainted()){
+      pp=game.team.find(p=>!p.isFainted());
+      if(!pp){
+        log("All your Pokemon have fainted!","faint");
+        log(`You lost to ${trainer.name}...`,"faint");
+        log("You blacked out and woke up at a Pokemon Center.");
+        game.healAll();hideBattle();updateHeader();return mainMenu();
+      }
+      log(`Go, ${pp.name}!`);showBattle(pp,ep);
+    }
+    if(ep.isFainted()){
+      log(`Enemy ${ep.name} fainted!`,"highlight");
+      const evts=pp.gainXp(Math.floor(ep.level*8*1.5));for(const e of evts){log(e.text,e.cls||'');await delay(300);}
+      ei++;
+      if(ei>=eTeam.length){
+        trainer.defeated=true;
+        const prize=trainer.pokemon.reduce((s,[,l])=>s+l*20,0);game.money+=prize;
+        log(`You defeated ${trainer.name}!`,"highlight");
+        log(`You received $${prize} prize money!`,"highlight");
+        for(const leader of Object.keys(game.gymLeaders)){
+          if(trainer.name.includes(leader)&&!game.gymLeaders[leader]){
+            game.gymLeaders[leader]=true;game.badges.push(leader);
+            log(`*** You earned the ${leader} Badge! ***`,"badge");
+            log(`You now have ${game.badges.length} badge(s)!`,"badge");
+            if(game.badges.length===3){
+              log("CONGRATULATIONS! You've collected all 3 badges!","badge");
+              log("You are the Pokemon League Champion!","badge");
+            }
+          }
+        }
+        hideBattle();updateHeader();return mainMenu();
+      }
+      ep=eTeam[ei];
+      log(`${trainer.name} sent out ${ep.name} (Lv.${ep.level})!`);
+      showBattle(pp,ep);return trainerTurn();
+    }
+    showBattle(pp,ep);
+    const opts=["Fight","Pokemon"];
+    const c=await waitChoice(opts);
+    if(c===0){
+      const moveOpts=pp.moves.map(m=>{const d=MOVES_DB[m];return{label:`${m}<span class="move-detail">${d.type} Pow:${d.power} Acc:${d.acc}</span>`,cls:'move-btn'};});
+      moveOpts.push("Back");
+      const mc=await waitChoice(moveOpts);
+      if(mc===pp.moves.length)return trainerTurn();
+      const mv=pp.moves[mc];const em=aiMove(ep,pp);
+      if(pp.speed>=ep.speed){
+        await doAttack(pp,ep,mv,pp,ep);if(ep.isFainted())return trainerTurn();
+        await doAttack(ep,pp,em,pp,ep);
+      }else{
+        await doAttack(ep,pp,em,pp,ep);if(pp.isFainted()){log(`${pp.name} fainted!`,"faint");return trainerTurn();}
+        await doAttack(pp,ep,mv,pp,ep);
+      }
+      if(pp.isFainted())log(`${pp.name} fainted!`,"faint");
+      return trainerTurn();
+    }else{
+      const alive=game.team.map((p,i)=>[i,p]).filter(([,p])=>!p.isFainted()&&p!==pp);
+      if(!alive.length){log("No other Pokemon!");return trainerTurn();}
+      const sopts=alive.map(([,p])=>`${p.name} Lv.${p.level} (${p.currentHp}/${p.maxHp})`);sopts.push("Back");
+      const sc=await waitChoice(sopts);if(sc===alive.length)return trainerTurn();
+      log(`Come back, ${pp.name}!`);pp=alive[sc][1];log(`Go, ${pp.name}!`);
+      showBattle(pp,ep);
+      await doAttack(ep,pp,aiMove(ep,pp),pp,ep);
+      if(pp.isFainted())log(`${pp.name} fainted!`,"faint");
+      return trainerTurn();
+    }
+  }
+  trainerTurn();
+}
+
+// --- POKECENTER ---
+async function doPokecenter(){
+  log("Welcome to the Pokemon Center!");
+  log("We'll restore your Pokemon to full health.");
+  game.healAll();updateHeader();
+  log("Your Pokemon are fully healed!","highlight");
+  mainMenu();
+}
+
+// --- POKEMART ---
+async function doPokemart(){
+  async function shopLoop(){
+    updateHeader();
+    log(`Poke Mart | Money: $${game.money}`);
+    const opts=[
+      `Poke Ball ($200) - Own: ${game.pokeballs}`,
+      `Potion ($100) - Own: ${game.potions}`,
+      "Use Potion",
+      "Leave"
+    ];
+    const c=await waitChoice(opts);
+    if(c===0){
+      if(game.money>=200){game.money-=200;game.pokeballs++;log(`Bought a Poke Ball! (${game.pokeballs} total)`);}
+      else log("Not enough money!");
+      return shopLoop();
+    }else if(c===1){
+      if(game.money>=100){game.money-=100;game.potions++;log(`Bought a Potion! (${game.potions} total)`);}
+      else log("Not enough money!");
+      return shopLoop();
+    }else if(c===2){
+      if(game.potions<=0){log("No Potions!");return shopLoop();}
+      const hurt=game.team.map((p,i)=>[i,p]).filter(([,p])=>p.currentHp<p.maxHp&&!p.isFainted());
+      if(!hurt.length){log("No Pokemon need healing!");return shopLoop();}
+      const opts=hurt.map(([,p])=>`${p.name} (${p.currentHp}/${p.maxHp})`);opts.push("Back");
+      const hc=await waitChoice(opts);
+      if(hc===hurt.length)return shopLoop();
+      const pk=hurt[hc][1];pk.currentHp=Math.min(pk.maxHp,pk.currentHp+50);game.potions--;
+      log(`${pk.name} healed! (${pk.currentHp}/${pk.maxHp})`,"highlight");
+      updateHeader();return shopLoop();
+    }else{return mainMenu();}
+  }
+  shopLoop();
+}
+
+// --- TRAVEL ---
+async function doTravel(){
+  const loc=ROUTES[game.currentLocation];
+  const opts=[...loc.connections,"Stay here"];
+  const c=await waitChoice(opts);
+  if(c<loc.connections.length){
+    game.currentLocation=loc.connections[c];
+    log(`Traveling to ${game.currentLocation}...`);
+  }
+  mainMenu();
+}
+
+// --- VIEW PANELS ---
+function showTeamPanel(){
+  $teamPanel.style.display='block';$pokedexPanel.style.display='none';
+  let html=`<h3 style="margin-bottom:10px;color:#ffcc00">${game.playerName}'s Team (${game.team.length}/6)</h3>`;
+  game.team.forEach((p,i)=>{
+    const ratio=Math.max(0,p.currentHp/p.maxHp);
+    html+=`<div class="team-card">
+      <div class="top-row">
+        <span><strong>${i+1}. ${p.name}</strong> <span class="type-badge type-${p.type}">${p.type}</span> Lv.${p.level} ${p.isFainted()?'<span style="color:#ff5555">[FNT]</span>':''}</span>
+      </div>
+      <div class="hp-bar-container" style="max-width:100%;margin-top:4px"><div class="hp-bar-fill ${hpColor(ratio)}" style="width:${ratio*100}%"></div></div>
+      <div class="hp-text">HP: ${p.currentHp}/${p.maxHp} | ATK:${p.atk} DEF:${p.defense} SPD:${p.speed} | XP:${p.xp}/${p.xpToNext}</div>
+      <div class="moves-row">Moves: ${p.moves.join(", ")}${p.evolvesTo?` | Evolves to ${p.evolvesTo} at Lv.${p.evolveLevel}`:''}</div>
+    </div>`;
+  });
+  $teamPanel.innerHTML=html;
+}
+
+function showPokedexPanel(){
+  $pokedexPanel.style.display='block';$teamPanel.style.display='none';
+  const sorted=[...game.pokedex].sort();
+  let html=`<h3 style="margin-bottom:10px;color:#ffcc00">Pokedex: ${sorted.length}/${Object.keys(POKEMON_DB).length} seen</h3>`;
+  sorted.forEach(n=>{
+    const d=POKEMON_DB[n];
+    html+=`<span class="pokedex-entry"><span class="type-badge type-${d.type}">${d.type}</span> ${n}</span>`;
+  });
+  $pokedexPanel.innerHTML=html;
+}
+
+// --- START ---
+startGame();
+</script>
+</body>
+</html>
